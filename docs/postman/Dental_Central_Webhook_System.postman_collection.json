@@ -1,0 +1,809 @@
+{
+  "info": {
+    "_postman_id": "9a7d6c31-42f5-4c8b-9f1a-88b6e1240001",
+    "name": "ipopi — Dental Website Form Reports & Central Webhook APIs",
+    "description": "Standalone Postman collection for Dental Website Form Reports (/api/webhooks/form-reports), Universal Form Capture (/api/webhooks/form-capture & /api/webhooks/embed/:websiteId), and Central Webhook Administration (/api/webhooks/*) on https://google-leads-ak4z.vercel.app.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{authToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://google-leads-ak4z.vercel.app",
+      "type": "string"
+    },
+    {
+      "key": "authToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "username",
+      "value": "ipopidental",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "REPLACE_WITH_PASSWORD",
+      "type": "string"
+    },
+    {
+      "key": "preset",
+      "value": "this_month",
+      "type": "string"
+    },
+    {
+      "key": "dealerId",
+      "value": "2",
+      "type": "string"
+    },
+    {
+      "key": "accountId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "campaignDbId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "leadId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "2",
+      "type": "string"
+    },
+    {
+      "key": "websiteId",
+      "value": "CARE_DENTAL",
+      "type": "string"
+    },
+    {
+      "key": "websiteDbId",
+      "value": "4",
+      "type": "string"
+    },
+    {
+      "key": "webhookApiKey",
+      "value": "whk_dental_replace_with_revealed_key",
+      "type": "string"
+    },
+    {
+      "key": "formReportId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "webhookLogId",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "1.1 Check Active Session",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/session",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "session"
+              ]
+            },
+            "description": "Checks whether the current `ads_analytics_session` cookie is authenticated and returns the signed-in user profile and role."
+          }
+        },
+        {
+          "name": "1.2 Sign In (Run This First)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login succeeded and returned Bearer token', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set('authToken', json.token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Authenticates with `username` and `password` and sets the `ads_analytics_session` HttpOnly session cookie in Postman's Cookie Jar."
+          }
+        },
+        {
+          "name": "1.3 Sign Out",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Revokes the current session in MySQL and clears the `ads_analytics_session` cookie."
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Dental Website Form Reports (Complete Form Details)",
+      "item": [
+        {
+          "name": "8.1 List All Website Form Reports & Module KPIs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Loaded website form reports with module summary', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  if (Array.isArray(json.leads) && json.leads.length > 0) {",
+                  "    pm.collectionVariables.set('formReportId', String(json.leads[0].id));",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/form-reports?websiteId=ALL&category=all&status=all&rangeMode=all&page=1&pageSize=25",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "form-reports"
+              ],
+              "query": [
+                {
+                  "key": "websiteId",
+                  "value": "ALL",
+                  "description": "ALL | CARE_DENTAL | PARK_ROW_DENTAL | SWEET_SMILES_DENTAL | BRYAN_NAVASOTA_DENTAL | BRIGHT_WHITE_DENTAL | MAIN_STREET_DENTAL | ..."
+                },
+                {
+                  "key": "category",
+                  "value": "all",
+                  "description": "all | appointment | banner_appointment | request_appointment | contact | daily_leads"
+                },
+                {
+                  "key": "status",
+                  "value": "all",
+                  "description": "all | No Status | Scheduled | Not Scheduled"
+                },
+                {
+                  "key": "rangeMode",
+                  "value": "all",
+                  "description": "all | month | custom"
+                },
+                {
+                  "key": "startDate",
+                  "value": "2026-12-01",
+                  "disabled": true,
+                  "description": "YYYY-MM-DD when rangeMode=custom"
+                },
+                {
+                  "key": "endDate",
+                  "value": "2026-12-31",
+                  "disabled": true,
+                  "description": "YYYY-MM-DD when rangeMode=custom"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "25"
+                }
+              ]
+            },
+            "description": "Returns summary KPIs across all 4 dental form modules (Appointment, Banner Form, Request An Appointment, Contact Us, plus Daily Queue 10AM-10AM IST) and paginated rows containing every submitted form field."
+          }
+        },
+        {
+          "name": "8.2 Filter Form Reports by Module (Banner / Appointment / Request Appt / Contact)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/form-reports?websiteId={{websiteId}}&category=banner_appointment&rangeMode=all&page=1&pageSize=25",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "form-reports"
+              ],
+              "query": [
+                {
+                  "key": "websiteId",
+                  "value": "{{websiteId}}"
+                },
+                {
+                  "key": "category",
+                  "value": "banner_appointment",
+                  "description": "appointment | banner_appointment | request_appointment | contact | daily_leads"
+                },
+                {
+                  "key": "rangeMode",
+                  "value": "all"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "25"
+                }
+              ]
+            },
+            "description": "Filters form submissions for a specific dental website (e.g. CARE_DENTAL or PARK_ROW_DENTAL) and form report module."
+          }
+        },
+        {
+          "name": "8.3 Export Website Form Reports as CSV",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/form-reports?websiteId=ALL&category=all&rangeMode=all&format=csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "form-reports"
+              ],
+              "query": [
+                {
+                  "key": "websiteId",
+                  "value": "ALL"
+                },
+                {
+                  "key": "category",
+                  "value": "all"
+                },
+                {
+                  "key": "rangeMode",
+                  "value": "all"
+                },
+                {
+                  "key": "format",
+                  "value": "csv"
+                }
+              ]
+            },
+            "description": "Downloads a complete CSV report including Patient Name, Phone, Email, Form Report, Form Type, Subject, Service, Preferred Date/Time, Message, Status, Page URL, and All Form Fields."
+          }
+        },
+        {
+          "name": "8.4 Create / Submit Form Report Lead via REST API",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.success && json.leadId) {",
+                  "  pm.collectionVariables.set('formReportId', String(json.leadId));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Webhook-Api-Key",
+                "value": "{{webhookApiKey}}",
+                "disabled": true,
+                "description": "Optional when already authenticated with Bearer token; enable for external server-to-server calls without login"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteId\": \"{{websiteId}}\",\n  \"formCategory\": \"banner_appointment\",\n  \"formType\": \"home_banner\",\n  \"formName\": \"Request an Appointment\",\n  \"name\": \"Sarah Jenkins\",\n  \"phone\": \"(940) 555-0148\",\n  \"email\": \"sarah.jenkins@example.com\",\n  \"subject\": \"Dental Implant Consultation\",\n  \"service\": \"Dental Implants\",\n  \"preferredDate\": \"2026-12-24\",\n  \"preferredTime\": \"10:30 AM\",\n  \"location\": \"Mineral Wells, TX\",\n  \"message\": \"Looking to schedule a dental implant consultation next week.\",\n  \"pageUrl\": \"https://www.caredentaltx.com/\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/form-reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "form-reports"
+              ]
+            },
+            "description": "Creates a dental website form submission directly in `leads`, logs it in `webhook_events`, and mirrors it into `google_ads_leads` (`website_form`). Works with either Bearer session auth or `X-Webhook-Api-Key`."
+          }
+        },
+        {
+          "name": "8.5 Get Single Form Report Complete Details & Remarks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/form-reports/{{formReportId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "form-reports",
+                "{{formReportId}}"
+              ]
+            },
+            "description": "Fetches complete form submission details (`allFields`, `formCategory`, `formType`, `subject`, `service`, `preferredDate`, `message`, `pageUrl`, `leadStatus`) and stacked CRM `remarks`."
+          }
+        },
+        {
+          "name": "8.6 Update Form Report Status & Remark (Scheduled / Not Scheduled / No Status)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leadStatus\": \"Scheduled\",\n  \"isNewPatient\": \"Yes\",\n  \"remark\": \"Called patient and booked appointment slot.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/form-reports/{{formReportId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "form-reports",
+                "{{formReportId}}"
+              ]
+            },
+            "description": "Updates `leadStatus` (`Scheduled` | `Not Scheduled` | `No Status`), `isNewPatient`, and appends an optional `remark` synced across `leads` and `google_ads_leads`."
+          }
+        },
+        {
+          "name": "8.7 Delete Test Form Report Lead (Super Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/form-reports/{{formReportId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "form-reports",
+                "{{formReportId}}"
+              ]
+            },
+            "description": "Deletes a test form submission from `leads`, `google_ads_leads`, and `webhook_events` (Super Admin only)."
+          }
+        },
+        {
+          "name": "8.8 Browser Form Auto-Capture Endpoint (Simulated Website Form Submit)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain;charset=UTF-8"
+              },
+              {
+                "key": "Origin",
+                "value": "https://www.caredentaltx.com"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"website_id\": \"{{websiteId}}\",\n  \"event\": \"new_lead\",\n  \"data\": {\n    \"name\": \"Michael Ross\",\n    \"phone\": \"(940) 555-0182\",\n    \"raw_phone\": \"(940) 555-0182\",\n    \"email\": \"michael.ross@example.com\",\n    \"subject\": \"Teeth Whitening\",\n    \"message\": \"Interested in teeth whitening pricing and availability.\",\n    \"form_category\": \"contact\",\n    \"form_name\": \"Contact Us Form\",\n    \"page_url\": \"https://www.caredentaltx.com/contact-us\",\n    \"page_path\": \"/contact-us\",\n    \"form_fields\": [\n      {\n        \"label\": \"Name\",\n        \"name\": \"name\",\n        \"value\": \"Michael Ross\"\n      },\n      {\n        \"label\": \"Phone Number\",\n        \"name\": \"phone\",\n        \"value\": \"(940) 555-0182\"\n      },\n      {\n        \"label\": \"Email\",\n        \"name\": \"email\",\n        \"value\": \"michael.ross@example.com\"\n      },\n      {\n        \"label\": \"Subject\",\n        \"name\": \"subject\",\n        \"value\": \"Teeth Whitening\"\n      },\n      {\n        \"label\": \"Message\",\n        \"name\": \"message\",\n        \"value\": \"Interested in teeth whitening pricing and availability.\"\n      }\n    ],\n    \"source\": \"Contact Us Form (/contact-us)\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/form-capture",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "form-capture"
+              ]
+            },
+            "description": "Zero-secret domain-verified browser form intake endpoint used by `<script src=\"{{baseUrl}}/api/webhooks/embed/{{websiteId}}?v=5\" defer></script>` across all dental websites."
+          }
+        },
+        {
+          "name": "8.9 Get Universal Dental Website Embed Script (<script> JS)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/embed/{{websiteId}}?v=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "embed",
+                "{{websiteId}}"
+              ],
+              "query": [
+                {
+                  "key": "v",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": "Returns the live JavaScript form auto-capture listener embedded in `<head>` on all dental clinic websites."
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Central Dental Webhooks Administration (Super Admin)",
+      "item": [
+        {
+          "name": "9.1 List All 16 Connected Dental Websites",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.success && Array.isArray(json.websites) && json.websites.length > 0) {",
+                  "  const care = json.websites.find(w => w.websiteId === 'CARE_DENTAL') || json.websites[0];",
+                  "  pm.collectionVariables.set('websiteDbId', String(care.id));",
+                  "  pm.collectionVariables.set('websiteId', String(care.websiteId));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/websites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "websites"
+              ]
+            },
+            "description": "Lists all 16 connected dental clinic websites with masked API keys, webhook lead counts, and last sync timestamps in IST."
+          }
+        },
+        {
+          "name": "9.2 Auto-Connect All Eligible Dental Websites",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"connect_all_dental\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/websites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "websites"
+              ]
+            },
+            "description": "Auto-discovers and connects any new eligible dental clinic accounts in MySQL while excluding non-dental accounts."
+          }
+        },
+        {
+          "name": "9.3 Get Single Dental Website Details, Recent Logs & Leads",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/websites/{{websiteDbId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "websites",
+                "{{websiteDbId}}"
+              ]
+            },
+            "description": "Returns complete integration details, embed tag instructions, recent webhook logs, and recent leads for a registered dental website."
+          }
+        },
+        {
+          "name": "9.4 Reveal Dental Website API Key (Auto-Saves webhookApiKey)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.success && json.issuedApiKey) {",
+                  "  pm.collectionVariables.set('webhookApiKey', json.issuedApiKey);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"reveal_key\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/websites/{{websiteDbId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "websites",
+                "{{websiteDbId}}"
+              ]
+            },
+            "description": "Decrypts and reveals the dental website's `whk_dental_*` API key from the AES-256-GCM vault (Super Admin only) and auto-saves it into `{{webhookApiKey}}`."
+          }
+        },
+        {
+          "name": "9.5 Deliver Server-to-Server Dental Webhook (POST /api/webhooks/receive)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Webhook-Api-Key",
+                "value": "{{webhookApiKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"care_dental_postman_2001\",\n  \"website_id\": \"{{websiteId}}\",\n  \"event\": \"new_lead\",\n  \"data\": {\n    \"local_lead_id\": \"postman_2001\",\n    \"name\": \"David Miller\",\n    \"phone\": \"(940) 555-0194\",\n    \"email\": \"david.miller@example.com\",\n    \"model\": \"Emergency Dental Care\",\n    \"location\": \"Mineral Wells, TX\",\n    \"form_category\": \"appointment\",\n    \"form_name\": \"Request Appointment (Popup)\",\n    \"preferred_date\": \"2026-12-22\",\n    \"message\": \"Toothache on upper right molar, requesting urgent visit.\",\n    \"source\": \"Website\"\n  },\n  \"created_at\": \"2026-12-19T15:30:00+05:30\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/receive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "receive"
+              ]
+            },
+            "description": "Delivers an authenticated server-to-server dental lead payload using `X-Webhook-Api-Key` (run 9.4 first to auto-populate `{{webhookApiKey}}`)."
+          }
+        },
+        {
+          "name": "9.6 List Webhook Delivery Logs & Dashboard Stats",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.success && Array.isArray(json.logs) && json.logs.length > 0) {",
+                  "  pm.collectionVariables.set('webhookLogId', String(json.logs[0].id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/logs?page=1&pageSize=25",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "25"
+                },
+                {
+                  "key": "websiteId",
+                  "value": "{{websiteId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "all",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Returns central webhook delivery statistics and paginated audit logs in IST."
+          }
+        },
+        {
+          "name": "9.7 Manual Retry Webhook Delivery Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"logId\": {{webhookLogId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/retry",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "retry"
+              ]
+            },
+            "description": "Re-processes a failed or pending webhook event from `webhook_logs`."
+          }
+        },
+        {
+          "name": "9.8 Process Outbox Retry Queue",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"process_due\",\n  \"batchSize\": 25\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/outbox",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "outbox"
+              ]
+            },
+            "description": "Processes due outgoing webhook events with exponential-backoff retry."
+          }
+        }
+      ]
+    }
+  ]
+}
