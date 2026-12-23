@@ -2,7 +2,7 @@
   "info": {
     "name": "Google Ads, Leads CRM & Dental Form Reports Portal — Complete APIs",
     "_postman_id": "7f3a9d12-4b8e-4c11-9a62-8e501f9c24b1",
-    "description": "Complete Postman Collection for all Next.js Frontend, Website Form Reports, and Central Dental Webhook APIs powering https://google-leads-ak4z.vercel.app.\n\nHOW TO RUN:\n1. Collection variable `baseUrl` is pre-set to `https://google-leads-ak4z.vercel.app`. Set `username` (e.g. ipopidental, caredental, parkrow) and `password`.\n2. Run '1. Authentication -> 1.2 Sign In (Run This First)' FIRST. Postman automatically stores the Bearer `authToken` and `ads_analytics_session` cookie.\n3. Run any endpoint in Folders 2–9. List & reveal endpoints automatically populate `dealerId`, `accountId`, `campaignDbId`, `leadId`, `userId`, `formReportId`, `websiteDbId`, `websiteId`, `webhookApiKey`, and `webhookLogId`.",
+    "description": "Complete Postman Collection for all Next.js Frontend, Website Form Reports, Central Dental Webhook, and Real-Time Client Notification APIs powering https://google-leads-ten.vercel.app.\n\nHOW TO RUN:\n1. Collection variable `baseUrl` is pre-set to `https://google-leads-ten.vercel.app` (shares the same Hostinger MySQL DB as live dental embed scripts on `https://google-leads-ak4z.vercel.app`). Set `username` (e.g. ipopidental, caredental, parkrow) and `password`.\n2. Run '1. Authentication -> 1.2 Sign In (Run This First)' FIRST. Postman automatically stores the Bearer `authToken` and `ads_analytics_session` cookie.\n3. Run any endpoint in Folders 2–10. List & reveal endpoints automatically populate `dealerId`, `accountId`, `campaignDbId`, `leadId`, `userId`, `formReportId`, `websiteDbId`, `websiteId`, `webhookApiKey`, `webhookLogId`, and `notificationId`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -18,7 +18,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "https://google-leads-ak4z.vercel.app",
+      "value": "https://google-leads-ten.vercel.app",
       "type": "string"
     },
     {
@@ -88,6 +88,11 @@
     },
     {
       "key": "webhookLogId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "notificationId",
       "value": "1",
       "type": "string"
     }
@@ -1555,6 +1560,145 @@
               ]
             },
             "description": "Processes due outgoing webhook events with exponential-backoff retry."
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Real-Time Client Notifications",
+      "item": [
+        {
+          "name": "10.1 List Client Notifications & Unread Count",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Loaded client notifications', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.unreadCount).to.be.a('number');",
+                  "  pm.expect(json.latestId).to.be.a('number');",
+                  "  if (Array.isArray(json.notifications) && json.notifications.length > 0) {",
+                  "    pm.collectionVariables.set('notificationId', String(json.notifications[0].id));",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications?limit=25",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "25",
+                  "description": "Between 5 and 50 (default: 25)"
+                },
+                {
+                  "key": "dealerId",
+                  "value": "{{dealerId}}",
+                  "disabled": true,
+                  "description": "Super Admin only: filter notifications to one clinic/client"
+                }
+              ]
+            },
+            "description": "Returns recent real-time notifications strictly scoped to the signed-in client's assigned clinic(s) (or all clinics for `super_admin`), plus `unreadCount` and `latestId`. Also runs an idempotent 24-hour sync from `leads` and `google_ads_leads` (`lead_source = 'google_lead_form'`) so leads arriving via any deployment sharing the same MySQL database trigger notifications immediately."
+          }
+        },
+        {
+          "name": "10.2 Filter Notifications by Client (Super Admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications?dealerId={{dealerId}}&limit=25",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "dealerId",
+                  "value": "{{dealerId}}",
+                  "description": "Clinic / dealership ID to inspect"
+                },
+                {
+                  "key": "limit",
+                  "value": "25"
+                }
+              ]
+            },
+            "description": "Returns notifications and unread count strictly filtered to a specific client (`dealerId`). Non-admin users remain restricted to their assigned clinic(s)."
+          }
+        },
+        {
+          "name": "10.3 Mark Single Notification as Read",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{notificationId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ]
+            },
+            "description": "Marks a single notification as read (`is_read = 1`, `read_at = UTC_TIMESTAMP()`). Run 10.1 first to auto-populate `{{notificationId}}`."
+          }
+        },
+        {
+          "name": "10.4 Mark All Notifications as Read",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"markAll\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ]
+            },
+            "description": "Marks all visible unread notifications as read for the signed-in client (or all clinics for `super_admin`). Optional field for Super Admin: `\"dealerId\": {{dealerId}}` to clear only one client."
           }
         }
       ]

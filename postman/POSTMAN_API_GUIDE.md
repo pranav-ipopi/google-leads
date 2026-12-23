@@ -1,10 +1,10 @@
 # Postman API Run Guide — Google Ads, Leads CRM & Dental Form Reports Portal
 
-This folder includes ready-to-import Postman Collections and Environments covering all **Next.js Frontend, Website Form Reports, and Central Dental Webhook APIs** (**41 HTTP operations across 9 folders**):
+This folder includes ready-to-import Postman Collections and Environments covering all **Next.js Frontend, Website Form Reports, Central Dental Webhook, and Real-Time Client Notification APIs** (**46 HTTP operations across 10 folders**):
 
 - **Complete Portal Collection:** `postman/google-leads-portal.postman_collection.json`
-- **Standalone Dental Form Reports & Webhooks Collection:** `docs/postman/Dental_Central_Webhook_System.postman_collection.json`
-- **Live Vercel Environment:** `postman/production-vercel.postman_environment.json` (`https://google-leads-ak4z.vercel.app`)
+- **Standalone Dental Form Reports, Webhooks & Notifications Collection:** `docs/postman/Dental_Central_Webhook_System.postman_collection.json`
+- **Live Vercel Environment:** `postman/production-vercel.postman_environment.json` (`https://google-leads-ten.vercel.app`)
 - **Local Dev Environment:** `postman/local.postman_environment.json` (`http://localhost:3000`)
 
 ---
@@ -14,7 +14,7 @@ This folder includes ready-to-import Postman Collections and Environments coveri
 1. Open **Postman** and click **Import** (top-left).
 2. Select **`postman/google-leads-portal.postman_collection.json`** (and optionally **`postman/production-vercel.postman_environment.json`**).
 3. Open the collection's **Variables** tab and verify:
-   - **`baseUrl`**: `https://google-leads-ak4z.vercel.app`
+   - **`baseUrl`**: `https://google-leads-ten.vercel.app` *(shares the same Hostinger MySQL DB as existing dental embed `<script>` tags on `https://google-leads-ak4z.vercel.app`)*
    - **`username`**:
      - Super Admin: `ipopidental`
      - Or any dental clinic username: `caredental`, `parkrow`, `brightwhite`, `mainstreet`, `bryan`, `bliss`, `deluxekilgore`, `deluxenacogdoches`, `sweetsmiles`, `primedental`, `brownfield02`, `compassiondental`, `brownfielddental`, `lamesadental`, `seminoledental`
@@ -25,7 +25,7 @@ This folder includes ready-to-import Postman Collections and Environments coveri
 ## 2. Authentication in Postman (Auto-Saved Bearer Token)
 
 1. Run **`1. Authentication -> 1.2 Sign In (Run This First)`** (`POST {{baseUrl}}/api/auth/login`).
-2. Postman's built-in Test script automatically saves `token` into `{{authToken}}` and attaches `Authorization: Bearer {{authToken}}` to all authenticated requests in Folders **1–9**.
+2. Postman's built-in Test script automatically saves `token` into `{{authToken}}` and attaches `Authorization: Bearer {{authToken}}` to all authenticated requests in Folders **1–10**.
 
 ---
 
@@ -93,3 +93,19 @@ Covers all 4 dental website form report modules (`appointment`, `banner_appointm
 - **`9.6 GET /api/webhooks/logs?page=1&pageSize=25`** — Views webhook delivery logs and statistics in `Asia/Kolkata` (`IST`).
 - **`9.7 POST /api/webhooks/retry`** — Manually retries a webhook delivery log entry (`{ "logId": {{webhookLogId}} }`).
 - **`9.8 POST /api/webhooks/outbox`** — Processes due outgoing retry queue items (`{ "action": "process_due", "batchSize": 25 }`).
+
+---
+
+### Folder 10 — Real-Time Client Notifications
+Client-scoped real-time notifications triggered whenever a new website form submission (`leads`) or Google Ads lead (`google_ads_leads` where `lead_source = 'google_lead_form'`) arrives for a clinic:
+
+- **`10.1 GET /api/notifications?limit=25`** — Returns `{ success, unreadCount, latestId, notifications }` strictly scoped to the signed-in client's clinic(s) (or all clinics for `super_admin`). Also performs an idempotent 24-hour sync from `leads` and `google_ads_leads` so leads captured by any deployment sharing the same MySQL DB trigger notifications automatically. Auto-saves `{{notificationId}}`.
+- **`10.2 GET /api/notifications?dealerId={{dealerId}}&limit=25`** — Filters notifications to a single client (`dealerId`, Super Admin only).
+- **`10.3 PATCH /api/notifications`** — Marks a single notification as read:
+  ```json
+  { "id": {{notificationId}} }
+  ```
+- **`10.4 PATCH /api/notifications`** — Marks all visible unread notifications as read (optional `"dealerId": {{dealerId}}` for Super Admin):
+  ```json
+  { "markAll": true }
+  ```
