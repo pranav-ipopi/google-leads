@@ -8,6 +8,7 @@ import {
   queryRows,
   withTransaction,
 } from '@/lib/db';
+import { createClientNotification } from '@/lib/notifications/schema';
 import { sanitizeTimezone, toMySqlDateTime } from '@/lib/dates';
 import { ensureMonthlyBudgetSchema } from '@/lib/google-ads/budget-schema';
 import {
@@ -1105,7 +1106,7 @@ export async function syncGoogleAdsAccount(
               `google_lead_form:${account.customer_id}:${externalLeadId}`
             );
 
-            await executeStatement(
+            const insFormRes = await executeStatement(
               `INSERT INTO google_ads_leads
                 (account_id, dealer_id, campaign_id, campaign_name, external_lead_id, lead_form_id, lead_form_name,
                  customer_name, phone, email, vehicle, gclid, campaign_source, lead_source, lead_status,
@@ -1143,6 +1144,21 @@ export async function syncGoogleAdsAccount(
               ],
               conn
             );
+            if (insFormRes.affectedRows === 1) {
+              await createClientNotification(
+                {
+                  dealerId: Number(account.dealer_id),
+                  sourceType: 'google_lead',
+                  referenceKey: `gads_form:${externalLeadId}`,
+                  title: `New Google Ads Lead — ${account.account_name}`,
+                  message: `${extracted.customerName} (${extracted.phone}) submitted ${leadFormName || 'Lead Form'}`,
+                  customerName: extracted.customerName,
+                  phone: extracted.phone,
+                  actionUrl: '/dashboard/leads',
+                },
+                conn
+              );
+            }
             leadsSynced++;
           }
         });
@@ -1269,7 +1285,7 @@ export async function syncGoogleAdsAccount(
               customDetails['Ad Group'] = item.adGroup.name;
             }
 
-            await executeStatement(
+            const insCallRes = await executeStatement(
               `INSERT INTO google_ads_leads
                 (account_id, dealer_id, campaign_id, campaign_name, external_lead_id, lead_form_name,
                  customer_name, phone, vehicle, campaign_source, lead_source, lead_status,
@@ -1300,6 +1316,21 @@ export async function syncGoogleAdsAccount(
               ],
               conn
             );
+            if (insCallRes.affectedRows === 1) {
+              await createClientNotification(
+                {
+                  dealerId: Number(account.dealer_id),
+                  sourceType: 'google_lead',
+                  referenceKey: `gads_call:${externalLeadId}`,
+                  title: `New Google Ads Lead — ${account.account_name}`,
+                  message: `${customerDisplay} (${phoneDisplay}) · ${inquirySummary}`,
+                  customerName: customerDisplay,
+                  phone: phoneDisplay,
+                  actionUrl: '/dashboard/leads',
+                },
+                conn
+              );
+            }
             leadsSynced++;
           }
         });

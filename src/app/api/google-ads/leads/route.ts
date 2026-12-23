@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { RowDataPacket } from 'mysql2/promise';
 import { executeStatement, queryOne, queryRows } from '@/lib/db';
+import { createClientNotification } from '@/lib/notifications/schema';
 import { resolveDateRange, toMySqlDateTime } from '@/lib/dates';
 import { buildCsvDocument } from '@/lib/format';
 import {
@@ -516,6 +517,17 @@ export async function POST(request: NextRequest) {
         submittedAt,
       ]
     );
+
+    await createClientNotification({
+      dealerId,
+      sourceType: 'website_form',
+      referenceKey: `manual_lead:${insertRes.insertId}`,
+      title: `New Website Lead`,
+      message: `${customerName || 'Patient'} (${phone || email || 'New Inquiry'}) submitted a form`,
+      customerName,
+      phone,
+      actionUrl: '/dashboard/form-reports',
+    });
 
     return NextResponse.json(
       {

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useDashboard } from '@/components/layout/DashboardContext';
+import { NotificationCenter } from '@/components/layout/NotificationCenter';
 import {
   IconAccounts,
   IconAlertTriangle,
@@ -531,6 +532,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                     />
                   </div>
                 ))}
+
+              <NotificationCenter />
 
               <div
                 title="Daily campaigns, spend, and leads update automatically in the background via Google Ads API v26"

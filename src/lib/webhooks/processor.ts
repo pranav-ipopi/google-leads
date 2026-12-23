@@ -1,5 +1,6 @@
 import type { RowDataPacket } from 'mysql2/promise';
 import { executeStatement, queryOne, withTransaction } from '@/lib/db';
+import { createClientNotification } from '@/lib/notifications/schema';
 import { sha256Hex } from '@/lib/security/encryption';
 import { redactSensitiveText } from '@/lib/security/validation';
 import type { NormalizedWebhookEvent } from '@/lib/webhooks/mapper';
@@ -411,6 +412,27 @@ export async function ingestNormalizedWebhookEvent(options: {
       [website.id],
       conn
     );
+
+    // 6. Trigger real-time notification strictly scoped to this client (`website.dealer_id`)
+    if (!existingLead) {
+      const formLabel = extraRawFields.form_name
+        ? String(extraRawFields.form_name).slice(0, 80)
+        : standardPayload.data.source;
+      await createClientNotification(
+        {
+          dealerId: website.dealer_id ? Number(website.dealer_id) : null,
+          websiteId: website.website_id,
+          sourceType: 'website_form',
+          referenceKey: `web:${website.website_id}:${localLeadIdStr}`,
+          title: `New Website Lead — ${website.website_name}`,
+          message: `${standardPayload.data.name} (${standardPayload.data.phone}) submitted ${formLabel}`,
+          customerName: standardPayload.data.name,
+          phone: standardPayload.data.phone,
+          actionUrl: '/dashboard/form-reports',
+        },
+        conn
+      );
+    }
 
     return {
       httpStatus: 201,
