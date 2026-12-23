@@ -252,6 +252,7 @@ export async function getGoogleAdsSummaryReport(
        ) rmax ON rmax.max_id = r1.id
      ) lr ON lr.lead_id = l.id
      WHERE ${leadDealerScope.sql}
+       AND l.lead_source = 'google_lead_form'
        AND DATE(l.submitted_at) BETWEEN ? AND ?
        ${filters.accountId !== undefined ? 'AND l.account_id = ?' : ''}
      GROUP BY COALESCE(ga.currency_code, d.currency_code, 'USD'), l.lead_source`,
@@ -468,6 +469,7 @@ export async function getGoogleAdsDailyReport(
        COUNT(*) AS leads
      FROM google_ads_leads l
      WHERE ${leadDealerScope.sql}
+       AND l.lead_source = 'google_lead_form'
        AND DATE(l.submitted_at) BETWEEN ? AND ?
        ${filters.accountId !== undefined ? 'AND l.account_id = ?' : ''}
      GROUP BY DATE(l.submitted_at)`,
@@ -656,6 +658,7 @@ export async function getGoogleAdsSpendingReport(
      LEFT JOIN google_ads_accounts ga ON ga.id = l.account_id
      INNER JOIN dealers d ON d.id = l.dealer_id
      WHERE ${leadDealerScope.sql}
+       AND l.lead_source = 'google_lead_form'
        AND DATE(l.submitted_at) BETWEEN ? AND ?
        ${filters.accountId !== undefined ? 'AND l.account_id = ?' : ''}
        ${isMultiCurrency ? 'AND COALESCE(ga.currency_code, d.currency_code, "USD") = ?' : ''}`,
@@ -1232,6 +1235,7 @@ export async function getCombinedPlatformReport(options: {
       `SELECT l.dealer_id, COUNT(*) AS cnt
        FROM google_ads_leads l
        WHERE ${glScope.sql}
+         AND l.lead_source = 'google_lead_form'
          AND DATE(l.submitted_at) BETWEEN ? AND ?
          ${options.accountId ? 'AND l.account_id = ?' : ''}
        GROUP BY l.dealer_id`,
@@ -1350,6 +1354,7 @@ export async function getCombinedPlatformReport(options: {
       `SELECT DATE(l.submitted_at) AS dt, COUNT(*) AS cnt
        FROM google_ads_leads l
        WHERE ${glScope.sql}
+         AND l.lead_source = 'google_lead_form'
          AND DATE(l.submitted_at) BETWEEN ? AND ?
          ${options.accountId ? 'AND l.account_id = ?' : ''}
        GROUP BY DATE(l.submitted_at)`,
@@ -1427,6 +1432,7 @@ export async function getCombinedPlatformReport(options: {
            FROM google_ads_leads gl
            WHERE gl.campaign_id = c.campaign_id
              AND gl.dealer_id = ga.dealer_id
+             AND gl.lead_source = 'google_lead_form'
              AND DATE(gl.submitted_at) BETWEEN ? AND ?
          ) AS leads_count
        FROM google_ads_campaigns c

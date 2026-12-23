@@ -151,6 +151,7 @@ export async function GET(request: NextRequest) {
            FROM google_ads_leads l
            WHERE l.campaign_id = c.campaign_id
              AND l.dealer_id = ga.dealer_id
+             AND l.lead_source = 'google_lead_form'
              AND DATE(l.submitted_at) BETWEEN ? AND ?
          ) AS leads_count
        FROM google_ads_campaigns c

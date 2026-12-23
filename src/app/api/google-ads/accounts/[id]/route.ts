@@ -43,7 +43,7 @@ export async function GET(
          ga.created_at,
          ga.updated_at,
          (SELECT COUNT(*) FROM google_ads_campaigns c WHERE c.account_id = ga.id) AS campaign_count,
-         (SELECT COUNT(*) FROM google_ads_leads l WHERE l.account_id = ga.id) AS lead_count
+         (SELECT COUNT(*) FROM google_ads_leads l WHERE l.account_id = ga.id AND l.lead_source = 'google_lead_form') AS lead_count
        FROM google_ads_accounts ga
        INNER JOIN dealers d ON d.id = ga.dealer_id
        WHERE ga.id = ?

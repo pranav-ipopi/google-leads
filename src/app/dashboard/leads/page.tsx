@@ -13,7 +13,6 @@ import {
   IconChevronRight,
   IconClock,
   IconDownload,
-  IconEye,
   IconKey,
   IconLeads,
   IconPhoneCall,
@@ -70,15 +69,6 @@ function parseCallDurationInfo(lead: GoogleAdsLeadRow): {
   label: string;
   subLabel: string | null;
 } {
-  if (lead.leadSource === 'website_form') {
-    return {
-      seconds: null,
-      isMissed: false,
-      label: 'Web Form',
-      subLabel: null,
-    };
-  }
-
   let sec: number | null = null;
   const rawDur =
     lead.customFields?.call_duration_seconds ||
@@ -232,10 +222,8 @@ export default function GoogleAdsLeadsPage() {
     text: string;
   } | null>(null);
 
-  // Modal: Website/Webhook Setup Guide & Complete Form Details Popup
+  // Modal: Website/Webhook Setup Guide
   const [showGuideModal, setShowGuideModal] = useState(false);
-  const [formDetailLead, setFormDetailLead] =
-    useState<GoogleAdsLeadRow | null>(null);
 
   const baseFilterQs = buildFilterQueryString();
   const prevFilterQsRef = useRef(baseFilterQs);
@@ -718,67 +706,29 @@ export default function GoogleAdsLeadsPage() {
                           <div className="flex items-center gap-2">
                             <span
                               className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
-                                lead.leadSource === 'website_form'
-                                  ? 'bg-indigo-50 text-indigo-600'
-                                  : dur.isMissed
-                                    ? 'bg-rose-50 text-rose-600'
-                                    : 'bg-blue-50 text-blue-600'
+                                dur.isMissed
+                                  ? 'bg-rose-50 text-rose-600'
+                                  : 'bg-blue-50 text-blue-600'
                               }`}
                             >
-                              {lead.leadSource === 'website_form' ? (
-                                <IconLeads className="h-3.5 w-3.5" />
-                              ) : (
-                                <IconPhoneCall className="h-3.5 w-3.5" />
-                              )}
+                              <IconPhoneCall className="h-3.5 w-3.5" />
                             </span>
                             <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                {lead.leadSource === 'website_form' &&
-                                  lead.customerName && (
-                                    <span className="font-extrabold text-slate-900">
-                                      {lead.customerName}
-                                    </span>
-                                  )}
-                                {lead.leadSource === 'website_form' &&
-                                  lead.customerName &&
-                                  lead.phone && (
-                                    <span className="text-slate-300">•</span>
-                                  )}
-                                {dialable ? (
-                                  <a
-                                    href={`tel:${lead.phone}`}
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="font-bold text-slate-900 tabular-nums hover:text-blue-600"
-                                  >
-                                    {lead.customFields?.raw_phone || lead.phone}
-                                  </a>
-                                ) : (
-                                  <span className="font-bold text-slate-900 tabular-nums">
-                                    {lead.phone ||
-                                      lead.customerName ||
-                                      'Restricted'}
-                                  </span>
-                                )}
-                              </div>
-                              {lead.leadSource === 'website_form' &&
-                                (lead.email ||
-                                  lead.notes ||
-                                  lead.customFields?.message ||
-                                  lead.vehicle) && (
-                                  <div className="mt-0.5 max-w-[320px] truncate text-[11px] text-slate-600">
-                                    {[
-                                      lead.email,
-                                      lead.customFields?.subject ||
-                                        lead.customFields?.service ||
-                                        lead.vehicle,
-                                      (lead.customFields?.message ||
-                                        lead.notes) &&
-                                        `Msg: ${lead.customFields?.message || lead.notes}`,
-                                    ]
-                                      .filter(Boolean)
-                                      .join(' · ')}
-                                  </div>
-                                )}
+                              {dialable ? (
+                                <a
+                                  href={`tel:${lead.phone}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="font-bold text-slate-900 tabular-nums hover:text-blue-600"
+                                >
+                                  {lead.phone}
+                                </a>
+                              ) : (
+                                <span className="font-bold text-slate-900 tabular-nums">
+                                  {lead.phone ||
+                                    lead.customerName ||
+                                    'Restricted'}
+                                </span>
+                              )}
                               <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-slate-500">
                                 <IconBuilding className="h-3 w-3 shrink-0 text-slate-400" />
                                 <span className="max-w-[160px] truncate font-medium text-slate-600">
@@ -799,19 +749,7 @@ export default function GoogleAdsLeadsPage() {
 
                         {/* 3. CALL DURATION */}
                         <td className="whitespace-nowrap px-4 py-3.5 tabular-nums">
-                          {lead.leadSource === 'website_form' ? (
-                            <div>
-                              <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700">
-                                <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
-                                Web Form
-                              </span>
-                              {lead.customFields?.form_name && (
-                                <div className="mt-0.5 max-w-[150px] truncate pl-1 text-[10px] font-medium text-slate-500">
-                                  {lead.customFields.form_name}
-                                </div>
-                              )}
-                            </div>
-                          ) : dur.isMissed ? (
+                          {dur.isMissed ? (
                             <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700">
                               <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
                               0 sec (Missed)
@@ -906,38 +844,26 @@ export default function GoogleAdsLeadsPage() {
                           )}
                         </td>
 
-                        {/* 7. REMARK & FORM DETAILS ACTION BUTTONS */}
+                        {/* 7. REMARK ACTION BUTTON */}
                         <td
                           className="whitespace-nowrap px-5 py-3.5 text-right"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <div className="inline-flex items-center justify-end gap-1.5">
-                            {lead.leadSource === 'website_form' && (
-                              <button
-                                type="button"
-                                onClick={() => setFormDetailLead(lead)}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/80 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 shadow-sm transition hover:bg-indigo-100"
-                              >
-                                <IconEye className="h-3.5 w-3.5" />
-                                Form Details
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => void toggleRemarksSection(lead)}
-                              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-                                isExpanded
-                                  ? 'border-blue-300 bg-blue-600 text-white shadow-sm'
-                                  : 'border-slate-200 bg-white text-blue-600 shadow-sm hover:border-blue-300 hover:bg-blue-50'
-                              }`}
-                            >
-                              {isExpanded ? '✕ Close' : 'Remarks'}
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => void toggleRemarksSection(lead)}
+                            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                              isExpanded
+                                ? 'border-blue-300 bg-blue-600 text-white shadow-sm'
+                                : 'border-slate-200 bg-white text-blue-600 shadow-sm hover:border-blue-300 hover:bg-blue-50'
+                            }`}
+                          >
+                            {isExpanded ? '✕ Close' : 'Remarks'}
+                          </button>
                         </td>
                       </tr>
 
-                      {/* INLINE EXPANDED REMARKS & FORM DETAILS SECTION */}
+                      {/* INLINE EXPANDED REMARKS SECTION */}
                       {isExpanded && (
                         <tr className="bg-slate-50/70">
                           <td colSpan={7} className="p-4 sm:p-5">
@@ -946,14 +872,12 @@ export default function GoogleAdsLeadsPage() {
                               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
                                 <div className="flex flex-wrap items-center gap-2.5">
                                   <h3 className="text-sm font-bold text-slate-900">
-                                    {lead.leadSource === 'website_form'
-                                      ? 'Complete Form Details & Remarks'
-                                      : 'Remarks Section'}
+                                    Remarks Section
                                   </h3>
                                   <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
-                                    {lead.customerName
-                                      ? `${lead.customerName} (${lead.phone || `Lead #${lead.id}`})`
-                                      : lead.phone || `Lead #${lead.id}`}{' '}
+                                    {lead.phone ||
+                                      lead.customerName ||
+                                      `Lead #${lead.id}`}{' '}
                                     · {lead.dealerName}
                                   </span>
                                 </div>
@@ -968,62 +892,6 @@ export default function GoogleAdsLeadsPage() {
                                   ✕ Close
                                 </button>
                               </div>
-
-                              {/* Complete Website Form Submission Details Card (for website_form leads) */}
-                              {lead.leadSource === 'website_form' && (() => {
-                                const formInfo = extractPortalWebsiteFormDetails(lead);
-                                return (
-                                  <div className="border-b border-slate-100 bg-indigo-50/35 px-5 py-4">
-                                    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                                      <div className="flex flex-wrap items-center gap-2">
-                                        <span className="rounded-md bg-indigo-600 px-2 py-0.5 text-[11px] font-bold text-white">
-                                          {formInfo.formName}
-                                        </span>
-                                        {formInfo.formType && (
-                                          <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-600">
-                                            Type: {formInfo.formType}
-                                          </span>
-                                        )}
-                                        {formInfo.websiteId && (
-                                          <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] text-slate-500">
-                                            {formInfo.websiteId}
-                                          </span>
-                                        )}
-                                      </div>
-                                      {formInfo.pageUrl && (
-                                        <a
-                                          href={formInfo.pageUrl}
-                                          target="_blank"
-                                          rel="noreferrer"
-                                          className="max-w-xs truncate font-mono text-[11px] font-semibold text-blue-600 hover:underline"
-                                        >
-                                          {formInfo.pageUrl}
-                                        </a>
-                                      )}
-                                    </div>
-                                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                                      {formInfo.fields.map((fld, idx) => (
-                                        <div
-                                          key={`${fld.name}-${idx}`}
-                                          className={`rounded-lg border border-slate-200/90 bg-white px-3 py-2 ${
-                                            fld.value.length > 70 ||
-                                            fld.name.toLowerCase() === 'message'
-                                              ? 'sm:col-span-2 lg:col-span-3'
-                                              : ''
-                                          }`}
-                                        >
-                                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                                            {fld.label}
-                                          </div>
-                                          <div className="mt-0.5 whitespace-pre-wrap break-words text-xs font-semibold text-slate-900">
-                                            {fld.value}
-                                          </div>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                );
-                              })()}
 
                               {/* Split Two-Column Body */}
                               <div className="grid grid-cols-1 gap-6 p-5 lg:grid-cols-12">
@@ -1395,270 +1263,6 @@ Body:
           </div>
         </div>
       </PopupModal>
-
-      {/* Complete Website Form Submission Details Popup */}
-      <PopupModal
-        open={formDetailLead !== null}
-        onClose={() => setFormDetailLead(null)}
-        title={
-          formDetailLead
-            ? `Complete Form Submission — ${formDetailLead.customerName || formDetailLead.phone || `Lead #${formDetailLead.id}`}`
-            : 'Complete Form Submission Details'
-        }
-        subtitle={
-          formDetailLead
-            ? `${formDetailLead.dealerName} • Submitted ${formatLeadWallClockDate(formDetailLead.submittedAt).dateText} ${formatLeadWallClockDate(formDetailLead.submittedAt).timeText}`
-            : ''
-        }
-        maxWidthClass="max-w-2xl"
-        footer={
-          <div className="flex w-full items-center justify-between">
-            {formDetailLead && isDialablePhone(formDetailLead.phone) ? (
-              <a
-                href={`tel:${formDetailLead.phone}`}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700"
-              >
-                <IconPhoneCall className="h-3.5 w-3.5" />
-                Call {formDetailLead.customFields?.raw_phone || formDetailLead.phone}
-              </a>
-            ) : (
-              <span />
-            )}
-            <button
-              type="button"
-              onClick={() => setFormDetailLead(null)}
-              className="rounded-xl border border-slate-200 bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
-            >
-              Close
-            </button>
-          </div>
-        }
-      >
-        {formDetailLead && (() => {
-          const info = extractPortalWebsiteFormDetails(formDetailLead);
-          return (
-            <div className="space-y-4 text-xs">
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <span className="rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white">
-                  {info.formName}
-                </span>
-                {info.formType && (
-                  <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-700">
-                    Type: {info.formType}
-                  </span>
-                )}
-                {info.websiteId && (
-                  <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-[11px] text-slate-600">
-                    Site: {info.websiteId}
-                  </span>
-                )}
-                {info.localLeadId && (
-                  <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-[11px] text-slate-600">
-                    Ref #{info.localLeadId}
-                  </span>
-                )}
-              </div>
-
-              <div>
-                <h4 className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
-                  All Submitted Form Fields ({info.fields.length})
-                </h4>
-                <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
-                  {info.fields.map((fld, idx) => (
-                    <div
-                      key={`${fld.name}-${idx}`}
-                      className="grid grid-cols-1 gap-1 px-4 py-3 sm:grid-cols-12 sm:gap-3"
-                    >
-                      <div className="sm:col-span-4">
-                        <div className="font-bold text-slate-700">
-                          {fld.label}
-                        </div>
-                        <div className="font-mono text-[10px] text-slate-400">
-                          {fld.name}
-                        </div>
-                      </div>
-                      <div className="whitespace-pre-wrap break-words font-semibold text-slate-900 sm:col-span-8">
-                        {fld.value}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <div>
-                    <span className="text-[11px] text-slate-500">Clinic: </span>
-                    <strong className="text-slate-800">
-                      {formDetailLead.dealerName}
-                    </strong>
-                  </div>
-                  <div>
-                    <span className="text-[11px] text-slate-500">Source: </span>
-                    <strong className="text-slate-800">
-                      {formDetailLead.campaignSource || 'Website Form'}
-                    </strong>
-                  </div>
-                  {info.pageTitle && (
-                    <div className="sm:col-span-2">
-                      <span className="text-[11px] text-slate-500">
-                        Page Title:{' '}
-                      </span>
-                      <strong className="text-slate-800">
-                        {info.pageTitle}
-                      </strong>
-                    </div>
-                  )}
-                  {info.pageUrl && (
-                    <div className="sm:col-span-2">
-                      <span className="text-[11px] text-slate-500">
-                        Submitted URL:{' '}
-                      </span>
-                      <a
-                        href={info.pageUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="break-all font-mono text-[11px] font-semibold text-blue-600 hover:underline"
-                      >
-                        {info.pageUrl}
-                      </a>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          );
-        })()}
-      </PopupModal>
     </div>
   );
-}
-
-function formatPortalFieldLabel(rawKey: string): string {
-  return rawKey
-    .replace(/^field:/i, '')
-    .replace(/[_-]+/g, ' ')
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .trim()
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-function extractPortalWebsiteFormDetails(lead: GoogleAdsLeadRow) {
-  const cf = lead.customFields || {};
-  const fields: Array<{ label: string; name: string; value: string }> = [];
-  const seen = new Set<string>();
-
-  if (cf.form_fields_json) {
-    try {
-      const parsed = JSON.parse(cf.form_fields_json) as unknown;
-      if (Array.isArray(parsed)) {
-        for (const item of parsed) {
-          if (item && typeof item === 'object') {
-            const obj = item as Record<string, unknown>;
-            const name = String(obj.name || '').trim();
-            const label = String(
-              obj.label || formatPortalFieldLabel(name || 'Field')
-            ).trim();
-            const value = String(obj.value ?? '').trim();
-            if (value) {
-              fields.push({ label, name: name || label, value });
-              if (name) seen.add(name.toLowerCase());
-            }
-          }
-        }
-      }
-    } catch {
-      // Fall back to explicit fields below
-    }
-  }
-
-  const pushIfMissing = (
-    label: string,
-    name: string,
-    val: string | null | undefined
-  ) => {
-    const clean = val ? String(val).trim() : '';
-    if (!clean || seen.has(name.toLowerCase())) return;
-    seen.add(name.toLowerCase());
-    fields.push({ label, name, value: clean });
-  };
-
-  if (fields.length === 0) {
-    pushIfMissing(
-      'Patient Name',
-      'name',
-      lead.customerName || cf.patient_name
-    );
-    pushIfMissing('Phone Number', 'phone', cf.raw_phone || lead.phone);
-    pushIfMissing('Email Address', 'email', lead.email || cf.email);
-    pushIfMissing('Subject', 'subject', cf.subject);
-    const msgVal = cf.message || lead.notes;
-    pushIfMissing(
-      'Treatment / Service',
-      'service',
-      cf.service ||
-        (lead.vehicle && lead.vehicle !== msgVal ? lead.vehicle : null)
-    );
-    pushIfMissing('Preferred Date', 'preferred_date', cf.preferred_date);
-    pushIfMissing('Preferred Time', 'preferred_time', cf.preferred_time);
-    pushIfMissing('Clinic Location', 'location', cf.clinic_location);
-    pushIfMissing('Message', 'message', msgVal);
-  }
-
-  const skipMeta = new Set([
-    'website_id',
-    'website_name',
-    'local_lead_id',
-    'patient_name',
-    'phone',
-    'raw_phone',
-    'email',
-    'treatment',
-    'clinic_location',
-    'source',
-    'form_name',
-    'form_id',
-    'form_type',
-    'form_action',
-    'page_url',
-    'page_path',
-    'page_title',
-    'form_fields_json',
-    'submitted_fields_json',
-    'gclid',
-    'gbraid',
-    'wbraid',
-    'utm_source',
-    'utm_medium',
-    'utm_campaign',
-    'utm_term',
-  ]);
-
-  for (const [k, v] of Object.entries(cf)) {
-    const cleanKey = k.replace(/^field:/i, '');
-    const low = cleanKey.toLowerCase();
-    if (skipMeta.has(k.toLowerCase()) || seen.has(low)) continue;
-    const sv = v ? String(v).trim() : '';
-    if (sv) {
-      seen.add(low);
-      fields.push({
-        label: formatPortalFieldLabel(cleanKey),
-        name: cleanKey,
-        value: sv,
-      });
-    }
-  }
-
-  return {
-    formName:
-      cf.form_name ||
-      lead.leadFormName?.replace(/\s*\(Website Webhook\)$/i, '') ||
-      'Website Enquiry Form',
-    formType: cf.form_type || null,
-    websiteId: cf.website_id || null,
-    localLeadId: cf.local_lead_id || null,
-    pageUrl: cf.page_url || lead.landingPage || null,
-    pageTitle: cf.page_title || null,
-    fields,
-  };
 }

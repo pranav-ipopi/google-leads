@@ -165,13 +165,11 @@ export async function GET(request: NextRequest) {
 
     // Lead CRM strictly shows Google Ads leads only (`google_lead_form`).
     // Website form submissions live exclusively under Website Form Reports (`/dashboard/form-reports`).
-    if (leadSource === 'website_form') {
-      whereClauses.push('l.lead_source = ?');
-      whereParams.push('website_form');
-    } else {
-      whereClauses.push('l.lead_source = ?');
-      whereParams.push('google_lead_form');
-    }
+    void leadSource;
+    whereClauses.push(`l.lead_source = 'google_lead_form'`);
+    whereClauses.push(
+      `(l.external_lead_id IS NULL OR l.external_lead_id NOT LIKE 'webhook:%')`
+    );
 
     if (search) {
       whereClauses.push(
