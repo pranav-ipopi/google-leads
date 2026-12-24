@@ -1,6 +1,6 @@
 # Postman API Run Guide — Google Ads, Leads CRM & Dental Form Reports Portal
 
-This folder includes ready-to-import Postman Collections and Environments covering all **Next.js Frontend, Website Form Reports, Central Dental Webhook, and Real-Time Client Notification APIs** (**46 HTTP operations across 10 folders**):
+This folder includes ready-to-import Postman Collections and Environments covering all **Next.js Frontend, Website Form Reports, Central Dental Webhook, Real-Time Client Notification, and FCM Token APIs** (**49 HTTP operations across 11 folders**):
 
 - **Complete Portal Collection:** `postman/google-leads-portal.postman_collection.json`
 - **Standalone Dental Form Reports, Webhooks & Notifications Collection:** `docs/postman/Dental_Central_Webhook_System.postman_collection.json`
@@ -25,7 +25,7 @@ This folder includes ready-to-import Postman Collections and Environments coveri
 ## 2. Authentication in Postman (Auto-Saved Bearer Token)
 
 1. Run **`1. Authentication -> 1.2 Sign In (Run This First)`** (`POST {{baseUrl}}/api/auth/login`).
-2. Postman's built-in Test script automatically saves `token` into `{{authToken}}` and attaches `Authorization: Bearer {{authToken}}` to all authenticated requests in Folders **1–10**.
+2. Postman's built-in Test script automatically saves `token` into `{{authToken}}` and attaches `Authorization: Bearer {{authToken}}` to all authenticated requests in Folders **1–11**.
 
 ---
 
@@ -109,3 +109,12 @@ Client-scoped real-time notifications triggered whenever a new website form subm
   ```json
   { "markAll": true }
   ```
+
+---
+
+### Folder 11 — FCM Push Device Tokens (Placeholder API)
+Backend device-token endpoints ready for Firebase Cloud Messaging (Admin SDK push sending is not wired up yet until `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY` are added):
+
+- **`11.1 POST /api/notifications/fcm-token`** — Registers or refreshes a device FCM token (`fcmToken`, `platform`: `"android" | "ios" | "web"`, optional `deviceId`, `deviceName`, `dealerId`). Auto-saves `{{fcmTokenId}}`.
+- **`11.2 GET /api/notifications/fcm-token`** — Lists active masked FCM device tokens visible to the signed-in user and reports `fcmPushConfigured`.
+- **`11.3 DELETE /api/notifications/fcm-token`** — Deactivates a token by `{ "id": {{fcmTokenId}} }`, `{ "fcmToken": "{{fcmToken}}" }`, or query params `?id=...` / `?fcmToken=...`.

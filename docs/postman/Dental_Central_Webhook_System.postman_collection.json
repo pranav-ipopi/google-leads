@@ -95,6 +95,16 @@
       "key": "notificationId",
       "value": "1",
       "type": "string"
+    },
+    {
+      "key": "fcmToken",
+      "value": "REPLACE_WITH_FIREBASE_DEVICE_FCM_TOKEN_EXAMPLE_123456",
+      "type": "string"
+    },
+    {
+      "key": "fcmTokenId",
+      "value": "1",
+      "type": "string"
     }
   ],
   "item": [
@@ -945,6 +955,126 @@
               ]
             },
             "description": "Marks all visible unread notifications as read for the signed-in client (or all clinics for `super_admin`). Optional field for Super Admin: `\"dealerId\": {{dealerId}}` to clear only one client."
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. FCM Push Device Tokens (Placeholder API)",
+      "item": [
+        {
+          "name": "11.1 Register / Refresh FCM Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Registered FCM token', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  if (json.token && json.token.id) {",
+                  "    pm.collectionVariables.set('fcmTokenId', String(json.token.id));",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fcmToken\": \"{{fcmToken}}\",\n  \"platform\": \"android\",\n  \"deviceId\": \"device-uuid-001\",\n  \"deviceName\": \"Samsung S24\",\n  \"dealerId\": {{dealerId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/fcm-token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "fcm-token"
+              ]
+            },
+            "description": "Registers or refreshes a device FCM push token for the signed-in user/application (stores SHA-256 hash + token in `fcm_tokens`). Firebase Admin push delivery is currently left as a placeholder until Firebase credentials (`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`) are added."
+          }
+        },
+        {
+          "name": "11.2 List Registered FCM Tokens",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.success && Array.isArray(json.tokens) && json.tokens.length > 0) {",
+                  "  pm.collectionVariables.set('fcmTokenId', String(json.tokens[0].id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/fcm-token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "fcm-token"
+              ],
+              "query": [
+                {
+                  "key": "dealerId",
+                  "value": "{{dealerId}}",
+                  "disabled": true,
+                  "description": "Optional client filter"
+                }
+              ]
+            },
+            "description": "Lists active registered FCM device tokens (masked) visible to the signed-in user and reports `fcmPushConfigured` status."
+          }
+        },
+        {
+          "name": "11.3 Deactivate / Remove FCM Token",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{fcmTokenId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/fcm-token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "fcm-token"
+              ]
+            },
+            "description": "Deactivates a device FCM token on logout or token rotation. Accepts `{ \"id\": {{fcmTokenId}} }`, `{ \"fcmToken\": \"{{fcmToken}}\" }`, or query params `?id=...` / `?fcmToken=...`."
           }
         }
       ]
