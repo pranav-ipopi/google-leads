@@ -22,10 +22,11 @@ This folder includes ready-to-import Postman Collections and Environments coveri
 
 ---
 
-## 2. Authentication in Postman (Auto-Saved Bearer Token)
+## 2. Authentication in Postman (Auto-Saved Bearer Token + Login FCM Token)
 
 1. Run **`1. Authentication -> 1.2 Sign In (Run This First)`** (`POST {{baseUrl}}/api/auth/login`).
-2. Postman's built-in Test script automatically saves `token` into `{{authToken}}` and attaches `Authorization: Bearer {{authToken}}` to all authenticated requests in Folders **1–11**.
+   - Send optional **`fcmToken`** (`platform`: `"android" | "ios" | "web"`, `deviceId`, `deviceName`) right in the login JSON body to register/refresh the device FCM token during login (omitting `fcmToken` still logs in normally).
+2. Postman's built-in Test script automatically saves `token` into `{{authToken}}`, auto-saves `fcmToken.id` into `{{fcmTokenId}}` (when returned), and attaches `Authorization: Bearer {{authToken}}` to all authenticated requests in Folders **1–11**.
 
 ---
 

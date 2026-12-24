@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { RowDataPacket } from 'mysql2/promise';
-import { executeStatement, queryOne, queryRows } from '@/lib/db';
+import { executeStatement, queryRows } from '@/lib/db';
 import {
   ensureFcmTokensSchema,
   isFcmPushConfigured,
   maskFcmToken,
+  normalizeFcmPlatform,
+  upsertFcmTokenForUser,
+  validateFcmTokenString,
 } from '@/lib/notifications/fcm-schema';
 import {
   buildDealerAccessFilter,
@@ -16,32 +19,6 @@ import {
   handleApiError,
   parseOptionalPositiveInt,
 } from '@/lib/security/validation';
-
-const ALLOWED_PLATFORMS = new Set(['android', 'ios', 'web']);
-
-function normalizePlatform(raw: unknown): 'android' | 'ios' | 'web' {
-  const value = String(raw || 'web').trim().toLowerCase();
-  if (!ALLOWED_PLATFORMS.has(value)) {
-    throw new ApiError(
-      400,
-      'INVALID_PLATFORM',
-      "Platform must be one of: 'android', 'ios', or 'web'."
-    );
-  }
-  return value as 'android' | 'ios' | 'web';
-}
-
-function validateFcmTokenString(raw: unknown): string {
-  const token = typeof raw === 'string' ? raw.trim() : '';
-  if (token.length < 10 || token.length > 4096) {
-    throw new ApiError(
-      400,
-      'INVALID_FCM_TOKEN',
-      'Provide a valid fcmToken string (10 to 4096 characters).'
-    );
-  }
-  return token;
-}
 
 /**
  * GET /api/notifications/fcm-token
@@ -139,89 +116,24 @@ export async function POST(request: NextRequest) {
     };
 
     const fcmToken = validateFcmTokenString(body.fcmToken ?? body.token);
-    const platform = normalizePlatform(body.platform);
-    const deviceId = body.deviceId
-      ? String(body.deviceId).trim().slice(0, 191)
-      : null;
-    const deviceName = body.deviceName
-      ? String(body.deviceName).trim().slice(0, 191)
-      : null;
+    const platform = normalizeFcmPlatform(body.platform);
 
-    let resolvedDealerId: number | null = null;
-    if (body.dealerId !== undefined && body.dealerId !== null) {
-      const requestedDealerId = Number(body.dealerId);
-      if (!Number.isInteger(requestedDealerId) || requestedDealerId <= 0) {
-        throw new ApiError(
-          400,
-          'INVALID_DEALER_ID',
-          'dealerId must be a positive integer.'
-        );
-      }
-      if (
-        user.role !== 'super_admin' &&
-        !user.dealerIds.includes(requestedDealerId)
-      ) {
-        throw new ApiError(
-          403,
-          'FORBIDDEN_DEALER',
-          'You do not have access to register tokens for this client.'
-        );
-      }
-      resolvedDealerId = requestedDealerId;
-    } else if (user.role !== 'super_admin' && user.dealerIds.length > 0) {
-      resolvedDealerId = Number(user.dealerIds[0]);
-    }
-
-    const tokenHash = sha256Hex(fcmToken);
-
-    await executeStatement(
-      `INSERT INTO fcm_tokens
-         (user_id, dealer_id, token_hash, fcm_token, platform, device_id, device_name, is_active, last_seen_at, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP())
-       ON DUPLICATE KEY UPDATE
-         user_id = VALUES(user_id),
-         dealer_id = COALESCE(VALUES(dealer_id), dealer_id),
-         fcm_token = VALUES(fcm_token),
-         platform = VALUES(platform),
-         device_id = COALESCE(VALUES(device_id), device_id),
-         device_name = COALESCE(VALUES(device_name), device_name),
-         is_active = 1,
-         last_seen_at = UTC_TIMESTAMP()`,
-      [
-        user.id,
-        resolvedDealerId,
-        tokenHash,
-        fcmToken,
-        platform,
-        deviceId,
-        deviceName,
-      ]
-    );
-
-    const saved = await queryOne<RowDataPacket>(
-      `SELECT id, user_id, dealer_id, fcm_token, platform, device_id, device_name, is_active, last_seen_at
-       FROM fcm_tokens
-       WHERE token_hash = ?
-       LIMIT 1`,
-      [tokenHash]
-    );
+    const savedToken = await upsertFcmTokenForUser({
+      userId: user.id,
+      role: user.role,
+      userDealerIds: user.dealerIds,
+      fcmToken,
+      platform,
+      deviceId: body.deviceId ?? null,
+      deviceName: body.deviceName ?? null,
+      requestedDealerId:
+        body.dealerId !== undefined ? body.dealerId : null,
+    });
 
     return NextResponse.json({
       success: true,
       fcmPushConfigured: isFcmPushConfigured(),
-      token: saved
-        ? {
-            id: Number(saved.id),
-            userId: Number(saved.user_id),
-            dealerId: saved.dealer_id ? Number(saved.dealer_id) : null,
-            tokenMasked: maskFcmToken(String(saved.fcm_token || '')),
-            platform: String(saved.platform || platform),
-            deviceId: saved.device_id ? String(saved.device_id) : null,
-            deviceName: saved.device_name ? String(saved.device_name) : null,
-            isActive: Boolean(saved.is_active),
-            lastSeenAt: String(saved.last_seen_at),
-          }
-        : null,
+      token: savedToken,
       message: isFcmPushConfigured()
         ? 'FCM token registered successfully.'
         : 'FCM token saved. Firebase push sending is not configured yet (empty placeholder ready for Firebase Admin credentials).',

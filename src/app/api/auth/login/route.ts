@@ -3,6 +3,14 @@ import type { RowDataPacket } from 'mysql2/promise';
 import { ensureDatabaseBootstrapped } from '@/lib/bootstrap';
 import { queryOne, queryRows } from '@/lib/db';
 import {
+  isFcmPushConfigured,
+  normalizeFcmPlatform,
+  upsertFcmTokenForUser,
+  validateFcmTokenString,
+  type FcmPlatform,
+  type SavedFcmTokenPublic,
+} from '@/lib/notifications/fcm-schema';
+import {
   createUserSession,
   ensureUsernameLoginsMigrated,
   SESSION_COOKIE_NAME,
@@ -34,11 +42,29 @@ export async function POST(request: NextRequest) {
       username?: string;
       email?: string;
       password?: string;
+      fcmToken?: string;
+      fcm_token?: string;
+      platform?: string;
+      deviceId?: string;
+      device_id?: string;
+      deviceName?: string;
+      device_name?: string;
+      dealerId?: number | null;
     };
 
     const rawIdentifier = body.username ?? body.email ?? null;
     const username = validateUsername(rawIdentifier);
     const password = typeof body.password === 'string' ? body.password : '';
+
+    const rawFcmToken = body.fcmToken ?? body.fcm_token;
+    const hasFcmInput =
+      typeof rawFcmToken === 'string' && rawFcmToken.trim().length > 0;
+    const validatedFcmToken = hasFcmInput
+      ? validateFcmTokenString(rawFcmToken)
+      : null;
+    const validatedPlatform: FcmPlatform | undefined = hasFcmInput
+      ? normalizeFcmPlatform(body.platform)
+      : undefined;
 
     if (!username || !password) {
       throw new ApiError(
@@ -101,11 +127,29 @@ export async function POST(request: NextRequest) {
       dealerIds = accessRows.map((r) => Number(r.dealer_id));
     }
 
+    let fcmTokenRecord: SavedFcmTokenPublic | null = null;
+    if (validatedFcmToken) {
+      fcmTokenRecord = await upsertFcmTokenForUser({
+        userId: Number(user.id),
+        role: user.role,
+        userDealerIds: dealerIds,
+        fcmToken: validatedFcmToken,
+        platform: validatedPlatform,
+        deviceId: body.deviceId ?? body.device_id ?? null,
+        deviceName: body.deviceName ?? body.device_name ?? null,
+        requestedDealerId:
+          body.dealerId !== undefined ? body.dealerId : null,
+      });
+    }
+
     const response = NextResponse.json({
       success: true,
       token: rawToken,
       tokenType: 'Bearer',
       expiresAt: expiresAt.toISOString(),
+      fcmPushConfigured: isFcmPushConfigured(),
+      fcmTokenRegistered: Boolean(fcmTokenRecord),
+      fcmToken: fcmTokenRecord,
       user: {
         id: Number(user.id),
         username: user.email,

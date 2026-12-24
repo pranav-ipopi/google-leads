@@ -144,6 +144,9 @@
                   "  pm.expect(json.success).to.eql(true);",
                   "  pm.expect(json.token).to.be.a('string').and.not.empty;",
                   "  pm.collectionVariables.set('authToken', json.token);",
+                  "  if (json.fcmToken && json.fcmToken.id) {",
+                  "    pm.collectionVariables.set('fcmTokenId', String(json.fcmToken.id));",
+                  "  }",
                   "});"
                 ]
               }
@@ -159,7 +162,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"fcmToken\": \"{{fcmToken}}\",\n  \"platform\": \"android\",\n  \"deviceId\": \"device-uuid-001\",\n  \"deviceName\": \"Samsung S24\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/auth/login",
@@ -172,7 +175,7 @@
                 "login"
               ]
             },
-            "description": "Authenticates with `username` and `password` and sets the `ads_analytics_session` HttpOnly session cookie in Postman's Cookie Jar."
+            "description": "Authenticates with `username` and `password`, optionally registers the device `fcmToken` (plus `platform`, `deviceId`, `deviceName`) in the same login call, returns `fcmTokenRegistered` + masked `fcmToken` + `fcmPushConfigured`, and stores the Bearer `authToken` and `ads_analytics_session` cookie."
           }
         },
         {
